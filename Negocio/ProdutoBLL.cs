@@ -30,6 +30,12 @@ namespace Negocio
             return produtoDAL.BuscarProdutoPorID(produtoId);
         }
 
+        // Só os produtos que podem ser vendidos (activos, com stock e dentro da validade)
+        public DataTable ListarProdutosParaVenda()
+        {
+            return produtoDAL.ListarProdutosParaVenda();
+        }
+
         // Método para listar todos os produtos
         public DataTable ListarProdutos()
         {
@@ -53,6 +59,12 @@ namespace Negocio
         public void DeletarProduto(int id)
         {
             if (id <= 0) throw new ArgumentException("ID inválido.");
+
+            // Regra de negócio: um produto que já foi vendido faz parte do histórico das vendas.
+            // Em vez de o apagar, deve passar a "Inativo".
+            if (produtoDAL.ProdutoTemVendas(id))
+                throw new InvalidOperationException("Este produto já foi vendido e não pode ser eliminado.\nAltere o status para \"Inativo\".");
+
             produtoDAL.DeletarProduto(id);
         }
 

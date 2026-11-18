@@ -17,8 +17,7 @@ namespace Negocio
         {
             // Validações antes de chamar o DAL
             if (string.IsNullOrWhiteSpace(nome)) throw new ArgumentException("O nome do fornecedor é obrigatório.");
-            if (string.IsNullOrWhiteSpace(nif)) throw new ArgumentException("O NIF do fornecedor é obrigatório.");
-            if (nif.Length != 20) throw new ArgumentException("O NIF deve ter 20 caracteres.");
+            ValidarNIF(nif);
 
             // Chama o DAL para inserção
             fornecedorDAL.InserirFornecedor(nome, telefone, endereco, nif);
@@ -35,16 +34,29 @@ namespace Negocio
         {
             if (fornecedorId <= 0) throw new ArgumentException("ID inválido.");
             if (string.IsNullOrWhiteSpace(nome)) throw new ArgumentException("O nome do fornecedor é obrigatório.");
-            if (string.IsNullOrWhiteSpace(nif)) throw new ArgumentException("O NIF do fornecedor é obrigatório.");
-            if (nif.Length != 20) throw new ArgumentException("O NIF deve ter 20 caracteres.");
+            ValidarNIF(nif);
 
             fornecedorDAL.AtualizarFornecedor(fornecedorId, nome, telefone, endereco, nif);
+        }
+
+        // A mesma regra é usada ao inserir e ao actualizar, por isso fica num só método.
+        // NIF em Angola: 10 dígitos para empresas; nº do BI (14 caracteres) para pessoas singulares.
+        private void ValidarNIF(string nif)
+        {
+            if (string.IsNullOrWhiteSpace(nif)) throw new ArgumentException("O NIF do fornecedor é obrigatório.");
+            if (nif.Trim().Length < 9 || nif.Trim().Length > 14)
+                throw new ArgumentException("O NIF deve ter entre 9 e 14 caracteres.");
         }
 
         // Método para deletar um fornecedor
         public void DeletarFornecedor(int fornecedorId)
         {
             if (fornecedorId <= 0) throw new ArgumentException("ID inválido.");
+
+            // Regra de negócio: não se apaga um fornecedor que ainda tem produtos associados.
+            if (fornecedorDAL.FornecedorTemProdutos(fornecedorId))
+                throw new InvalidOperationException("Este fornecedor tem produtos associados e não pode ser eliminado.");
+
             fornecedorDAL.DeletarFornecedor(fornecedorId);
         }
 
@@ -52,6 +64,12 @@ namespace Negocio
         public DataTable BuscarFornecedorPorNome(string nome)
         {
             return fornecedorDAL.BuscarFornecedorPorNome(nome);
+        }
+
+        // Método para buscar fornecedores por nome ou NIF
+        public DataTable BuscarFornecedores(string termo)
+        {
+            return fornecedorDAL.BuscarFornecedores(termo);
         }
 
         // Método para buscar fornecedor por NIF

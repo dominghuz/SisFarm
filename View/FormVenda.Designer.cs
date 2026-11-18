@@ -38,6 +38,7 @@
             this.btnFinalizarVenda = new Guna.UI2.WinForms.Guna2Button();
             this.lblTotalVenda = new System.Windows.Forms.Label();
             this.btnAdicionarItem = new Guna.UI2.WinForms.Guna2Button();
+            this.btnRemoverItem = new Guna.UI2.WinForms.Guna2Button();
             this.label9 = new System.Windows.Forms.Label();
             this.label7 = new System.Windows.Forms.Label();
             ((System.ComponentModel.ISupportInitialize)(this.dgvItensVenda)).BeginInit();
@@ -74,7 +75,7 @@
             this.cmbProdutos.ItemHeight = 30;
             this.cmbProdutos.Location = new System.Drawing.Point(304, 146);
             this.cmbProdutos.Name = "cmbProdutos";
-            this.cmbProdutos.Size = new System.Drawing.Size(210, 36);
+            this.cmbProdutos.Size = new System.Drawing.Size(330, 36);
             this.cmbProdutos.TabIndex = 4;
             // 
             // txtQuantidade
@@ -89,13 +90,13 @@
             this.txtQuantidade.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(23)))), ((int)(((byte)(156)))), ((int)(((byte)(138)))));
             this.txtQuantidade.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.txtQuantidade.HoverState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(23)))), ((int)(((byte)(156)))), ((int)(((byte)(138)))));
-            this.txtQuantidade.Location = new System.Drawing.Point(535, 142);
+            this.txtQuantidade.Location = new System.Drawing.Point(650, 142);
             this.txtQuantidade.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.txtQuantidade.Name = "txtQuantidade";
             this.txtQuantidade.PasswordChar = '\0';
             this.txtQuantidade.PlaceholderText = "Quantidade";
             this.txtQuantidade.SelectedText = "";
-            this.txtQuantidade.Size = new System.Drawing.Size(210, 40);
+            this.txtQuantidade.Size = new System.Drawing.Size(150, 40);
             this.txtQuantidade.TabIndex = 5;
             // 
             // dgvItensVenda
@@ -163,10 +164,10 @@
             this.btnFinalizarVenda.ForeColor = System.Drawing.Color.White;
             this.btnFinalizarVenda.Location = new System.Drawing.Point(772, 522);
             this.btnFinalizarVenda.Name = "btnFinalizarVenda";
-            this.btnFinalizarVenda.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.btnFinalizarVenda.Padding = new System.Windows.Forms.Padding(0);
             this.btnFinalizarVenda.Size = new System.Drawing.Size(170, 37);
             this.btnFinalizarVenda.TabIndex = 7;
-            this.btnFinalizarVenda.Text = "Conclui a venda";
+            this.btnFinalizarVenda.Text = "Concluir venda";
             this.btnFinalizarVenda.Click += new System.EventHandler(this.btnFinalizarVenda_Click);
             // 
             // lblTotalVenda
@@ -197,6 +198,19 @@
             this.btnAdicionarItem.TabIndex = 10;
             this.btnAdicionarItem.Text = "Adicionar";
             this.btnAdicionarItem.Click += new System.EventHandler(this.btnAdicionarItem_Click);
+            //
+            // btnRemoverItem
+            //
+            this.btnRemoverItem.BorderRadius = 10;
+            this.btnRemoverItem.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
+            this.btnRemoverItem.Font = new System.Drawing.Font("Poppins", 9F, System.Drawing.FontStyle.Bold);
+            this.btnRemoverItem.ForeColor = System.Drawing.Color.White;
+            this.btnRemoverItem.Location = new System.Drawing.Point(590, 522);
+            this.btnRemoverItem.Name = "btnRemoverItem";
+            this.btnRemoverItem.Size = new System.Drawing.Size(170, 37);
+            this.btnRemoverItem.TabIndex = 11;
+            this.btnRemoverItem.Text = "Remover item";
+            this.btnRemoverItem.Click += new System.EventHandler(this.btnRemoverItem_Click);
             // 
             // label9
             // 
@@ -229,6 +243,7 @@
             this.Controls.Add(this.label9);
             this.Controls.Add(this.label7);
             this.Controls.Add(this.btnAdicionarItem);
+            this.Controls.Add(this.btnRemoverItem);
             this.Controls.Add(this.lblTotalVenda);
             this.Controls.Add(this.btnFinalizarVenda);
             this.Controls.Add(this.dgvItensVenda);
@@ -253,6 +268,7 @@
         private Guna.UI2.WinForms.Guna2Button btnFinalizarVenda;
         private System.Windows.Forms.Label lblTotalVenda;
         private Guna.UI2.WinForms.Guna2Button btnAdicionarItem;
+        private Guna.UI2.WinForms.Guna2Button btnRemoverItem;
         private System.Windows.Forms.Label label9;
         private System.Windows.Forms.Label label7;
     }

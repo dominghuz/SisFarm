@@ -104,14 +104,15 @@ namespace View
 
         private void btnHome_Click(object sender, EventArgs e)
         {
-            currentChildForm.Close();
+            currentChildForm?.Close(); // "?." evita erro se nenhum formulário estiver aberto
+            currentChildForm = null;
             reset();
         }
 
         private void btnDashboard_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color1);
-            //OpenChildForm(new )
+            OpenChildForm(new formDashboard());
         }
 
         private void btnProducts_Click(object sender, EventArgs e)
@@ -123,11 +124,13 @@ namespace View
         private void btnCustomers_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color1);
+            OpenChildForm(new formCliente());
         }
 
         private void btnSuppliers_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color1);
+            OpenChildForm(new formFornecedor());
         }
 
         private void btnSales_Click(object sender, EventArgs e)
@@ -139,6 +142,7 @@ namespace View
         private void btnReports_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color1);
+            OpenChildForm(new formRelatorio());
         }
 
         private void btnSettings_Click(object sender, EventArgs e)

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Data.SqlClient;
+using System.Data.SQLite;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -16,9 +16,9 @@ namespace Dados
             string query = @"INSERT INTO Produtos (Nome, CategoriaID, Descricao, Preco, DataValidade, Estoque, Status, FornecedorID)
                              VALUES (@Nome, @CategoriaID, @Descricao, @Preco, @DataValidade, @Estoque, @Status, @FornecedorID)";
 
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@Nome", nome);
                 cmd.Parameters.AddWithValue("@CategoriaID", categoriaId);
                 cmd.Parameters.AddWithValue("@Descricao", descricao);
@@ -37,11 +37,11 @@ namespace Dados
         {
             string query = "SELECT * FROM Produtos WHERE ProdutoID = @ProdutoID";
 
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@ProdutoID", produtoId);
-                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -58,10 +58,10 @@ namespace Dados
                "JOIN Fornecedores f ON p.FornecedorID = f.FornecedorID " +
                "ORDER BY p.ProdutoID DESC";
 
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
-                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -76,9 +76,9 @@ namespace Dados
                                  Preco = @Preco, DataValidade = @DataValidade, Estoque = @Estoque, Status = @Status, FornecedorID = @FornecedorID
                              WHERE ProdutoID = @ProdutoID";
 
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@ProdutoID", produtoId);
                 cmd.Parameters.AddWithValue("@Nome", nome);
                 cmd.Parameters.AddWithValue("@CategoriaID", categoriaId);
@@ -94,13 +94,49 @@ namespace Dados
             }
         }
 
+        // Produtos que podem ser vendidos: activos, com stock e dentro do prazo de validade.
+        // A coluna "Descricao" junta o nome e o stock para mostrar na ComboBox das vendas.
+        public DataTable ListarProdutosParaVenda()
+        {
+            string query = @"SELECT ProdutoID, Nome, Preco, Estoque,
+                                    Nome || '   (stock: ' || Estoque || ')' AS Descricao
+                             FROM Produtos
+                             WHERE Status = 'Ativo'
+                               AND Estoque > 0
+                               AND (DataValidade IS NULL OR date(DataValidade) >= date('now', 'localtime'))
+                             ORDER BY Nome";
+
+            using (SQLiteConnection connection = GetConnection())
+            {
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                DataTable table = new DataTable();
+                adapter.Fill(table);
+                return table;
+            }
+        }
+
+        // Verifica se o produto já foi vendido (se foi, não pode ser apagado)
+        public bool ProdutoTemVendas(int produtoId)
+        {
+            string query = "SELECT COUNT(*) FROM DetalhesVendas WHERE ProdutoID = @ProdutoID";
+            using (SQLiteConnection connection = GetConnection())
+            {
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                cmd.Parameters.AddWithValue("@ProdutoID", produtoId);
+
+                connection.Open();
+                return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            }
+        }
+
         // Método para deletar um produto
         public void DeletarProduto(int produtoId)
         {
             string query = "DELETE FROM Produtos WHERE ProdutoID = @ProdutoID";
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@ProdutoID", produtoId);
 
                 connection.Open();
@@ -119,11 +155,11 @@ namespace Dados
                "WHERE p.Nome LIKE @Nome " +
                "ORDER BY p.ProdutoID DESC";
 
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@Nome", $"%{nome}%");
-                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -168,16 +204,16 @@ namespace Dados
                   ORDER BY p.ProdutoID DESC";
             }
 
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
 
                 if (status != "Todos os status")
                 {
                     cmd.Parameters.AddWithValue("@Status", status);
                 }
 
-                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
 
@@ -231,10 +267,10 @@ namespace Dados
             }
 
 
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
-                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -250,11 +286,11 @@ namespace Dados
                            "WHERE p.CategoriaID = @CategoriaID " +
                            "ORDER BY p.ProdutoID DESC";
 
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@CategoriaID", categoriaId);
-                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -265,11 +301,11 @@ namespace Dados
         public DataTable BuscarPorFornecedor(int fornecedorId)
         {
             string query = "SELECT * FROM Produtos WHERE FornecedorID = @FornecedorID";
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@FornecedorID", fornecedorId);
-                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;

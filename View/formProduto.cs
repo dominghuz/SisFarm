@@ -22,6 +22,16 @@ namespace View
         public formProduto()
         {
             InitializeComponent();
+
+            // Sempre que a grelha recebe dados novos (listar, procurar, filtrar), formata o preço.
+            dgvProdutos.DataBindingComplete += (s, e) =>
+            {
+                if (dgvProdutos.Columns.Contains("Preco"))
+                {
+                    dgvProdutos.Columns["Preco"].HeaderText = "Preço";
+                    Moeda.FormatarColuna(dgvProdutos.Columns["Preco"]);
+                }
+            };
         }
 
         private void AtualizarGrid()
@@ -153,8 +163,6 @@ namespace View
             DateTime dataValidade = dtpPrazo.Value;
             int quantidade = int.Parse(txtEstoque.Text);
             string status = cbStatusAdd.SelectedItem.ToString(); // "Ativo", "Inativo" ou "Esgotado"
-            Console.Write(status);
-            MessageBox.Show(status);
 
             produtoBLL.InserirProduto(nome, categoriaId, descricao, preco, dataValidade, quantidade, status, fornecedorId);
         }
@@ -306,6 +314,11 @@ namespace View
 
                         // Atualize o DataGridView
                         AtualizarGrid();
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        // Regra de negócio (vinda do BLL): é um aviso, não um erro do sistema.
+                        MessageBox.Show(ex.Message, "Não é possível eliminar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                     catch (Exception ex)
                     {

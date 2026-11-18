@@ -1,7 +1,7 @@
 ﻿//using System;
 //using System.Collections.Generic;
 using System.Data;
-using System.Data.SqlClient;
+using System.Data.SQLite;
 //using System.Linq;
 //using System.Text;
 //using System.Threading.Tasks;
@@ -15,9 +15,9 @@ namespace Dados
         {
             string query = @"INSERT INTO Clientes (Nome, Telefone, Endereco) 
                              VALUES (@Nome, @Telefone, @Endereco)";
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@Nome", nome);
                 cmd.Parameters.AddWithValue("@Telefone", telefone);
                 cmd.Parameters.AddWithValue("@Endereco", endereco);
@@ -31,10 +31,10 @@ namespace Dados
         public DataTable ListarClientes()
         {
             string query = "SELECT * FROM Clientes";
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
-                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -47,9 +47,9 @@ namespace Dados
             string query = @"UPDATE Clientes 
                              SET Nome = @Nome, Telefone = @Telefone, Endereco = @Endereco 
                              WHERE ClienteID = @ClienteID";
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@ClienteID", clienteId);
                 cmd.Parameters.AddWithValue("@Nome", nome);
                 cmd.Parameters.AddWithValue("@Telefone", telefone);
@@ -60,13 +60,42 @@ namespace Dados
             }
         }
 
+        // Buscar clientes por nome (pesquisa parcial)
+        public DataTable BuscarClientePorNome(string nome)
+        {
+            string query = "SELECT * FROM Clientes WHERE Nome LIKE @Nome";
+            using (SQLiteConnection connection = GetConnection())
+            {
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                cmd.Parameters.AddWithValue("@Nome", $"%{nome}%");
+                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                DataTable table = new DataTable();
+                adapter.Fill(table);
+                return table;
+            }
+        }
+
+        // Verifica se o cliente tem vendas (se tiver, não pode ser apagado)
+        public bool ClienteTemVendas(int clienteId)
+        {
+            string query = "SELECT COUNT(*) FROM Vendas WHERE ClienteID = @ClienteID";
+            using (SQLiteConnection connection = GetConnection())
+            {
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                cmd.Parameters.AddWithValue("@ClienteID", clienteId);
+
+                connection.Open();
+                return System.Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            }
+        }
+
         // Deletar Cliente
         public void DeletarCliente(int clienteId)
         {
             string query = "DELETE FROM Clientes WHERE ClienteID = @ClienteID";
-            using (SqlConnection connection = GetConnection())
+            using (SQLiteConnection connection = GetConnection())
             {
-                SqlCommand cmd = new SqlCommand(query, connection);
+                SQLiteCommand cmd = new SQLiteCommand(query, connection);
                 cmd.Parameters.AddWithValue("@ClienteID", clienteId);
 
                 connection.Open();

@@ -16,6 +16,19 @@ namespace View
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            // Cria o sisfarm.db (tabelas + dados de exemplo) se ainda não existir.
+            try
+            {
+                new Dados.InicializadorBaseDados().Garantir();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Não foi possível preparar a base de dados:\n{ex.Message}",
+                    "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
             Application.Run(new formMain());
         }
     }

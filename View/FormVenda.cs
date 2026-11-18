@@ -1,11 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using Dados;
 using Negocio;
@@ -18,8 +14,8 @@ namespace View
         private ProdutoBLL produtoBLL = new ProdutoBLL();
         private ClienteBLL clienteBLL = new ClienteBLL();
 
-        private DataTable itensVenda = new DataTable(); // Tabela temporária para armazenar os itens da venda
-        private decimal totalVenda = 0;
+        private DataTable itensVenda = new DataTable(); // "Carrinho": itens da venda ainda não gravada
+
         public FormVenda()
         {
             InitializeComponent();
@@ -27,6 +23,7 @@ namespace View
             CarregarClientes();
             CarregarProdutos();
         }
+
         private void InicializarTabelaItensVenda()
         {
             itensVenda.Columns.Add("ProdutoID", typeof(int));
@@ -35,11 +32,20 @@ namespace View
             itensVenda.Columns.Add("Preço Unitário", typeof(decimal));
             itensVenda.Columns.Add("Total", typeof(decimal));
             dgvItensVenda.DataSource = itensVenda; // Vincular a tabela ao DataGridView
+
+            dgvItensVenda.AllowUserToAddRows = false;
+            dgvItensVenda.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvItensVenda.MultiSelect = false;
+
+            // Valores em Kwanza
+            Moeda.FormatarColuna(dgvItensVenda.Columns["Preço Unitário"]);
+            Moeda.FormatarColuna(dgvItensVenda.Columns["Total"]);
+            dgvItensVenda.Columns["ProdutoID"].Visible = false;
+            AtualizarTotal();
         }
 
         private void CarregarClientes()
         {
-            // Carrega os clientes no ComboBox
             DataTable clientes = clienteBLL.ListarClientes();
             cmbClientes.DataSource = clientes;
             cmbClientes.DisplayMember = "Nome";
@@ -48,110 +54,136 @@ namespace View
 
         private void CarregarProdutos()
         {
-            // Carrega os produtos no ComboBox
-            DataTable produtos = produtoBLL.ListarProdutos();
+            // Só aparecem os produtos que se podem vender (activos, com stock e dentro da validade).
+            // "Descricao" mostra o nome e o stock disponível.
+            DataTable produtos = produtoBLL.ListarProdutosParaVenda();
             cmbProdutos.DataSource = produtos;
-            cmbProdutos.DisplayMember = "Nome";
+            cmbProdutos.DisplayMember = "Descricao";
             cmbProdutos.ValueMember = "ProdutoID";
+        }
+
+        // O total é sempre recalculado a partir dos itens (nunca acumulado à mão).
+        private decimal CalcularTotal()
+        {
+            return itensVenda.AsEnumerable().Sum(row => row.Field<decimal>("Total"));
         }
 
         private void AtualizarTotal()
         {
-            // Calcula o total da venda
-            totalVenda = itensVenda.AsEnumerable().Sum(row => row.Field<decimal>("Total"));
-
-            // Define o formato de moeda para Angola (Kwanza)
-            var culturaAngola = new System.Globalization.CultureInfo("pt-AO");
-            culturaAngola.NumberFormat.CurrencySymbol = "Kz";
-
-            // Atualiza o texto do rótulo com o total formatado
-            lblTotalVenda.Text = $"Total: {totalVenda.ToString("C", culturaAngola)}";
+            lblTotalVenda.Text = $"Total: {Moeda.Formatar(CalcularTotal())}";
         }
-
 
         private void AdicionarItem()
         {
-            if (cmbProdutos.SelectedValue == null || !int.TryParse(txtQuantidade.Text, out int quantidade) || quantidade <= 0)
+            if (!(cmbProdutos.SelectedItem is DataRowView produto))
             {
-                MessageBox.Show("Selecione um produto válido e insira uma quantidade maior que zero.");
+                MessageBox.Show("Selecione um produto.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (!int.TryParse(txtQuantidade.Text, out int quantidade) || quantidade <= 0)
+            {
+                MessageBox.Show("Insira uma quantidade maior que zero.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            int produtoId = (int)cmbProdutos.SelectedValue;
-            string produtoNome = cmbProdutos.Text;
-            decimal precoUnitario = ObterPrecoProduto(produtoId);
-            decimal totalItem = quantidade * precoUnitario;
+            int produtoId = Convert.ToInt32(produto["ProdutoID"]); // no SQLite os IDs vêm como long (Int64)
+            string nome = produto["Nome"].ToString();
+            decimal preco = Convert.ToDecimal(produto["Preco"]);
+            int stock = Convert.ToInt32(produto["Estoque"]);
 
-            // Adicionar item à tabela de itens
-            itensVenda.Rows.Add(produtoId, produtoNome, quantidade, precoUnitario, totalItem);
+            // Se o produto já está no carrinho, soma à mesma linha em vez de criar outra.
+            DataRow linhaExistente = itensVenda.AsEnumerable().FirstOrDefault(r => r.Field<int>("ProdutoID") == produtoId);
+            int quantidadeNoCarrinho = linhaExistente == null ? 0 : linhaExistente.Field<int>("Quantidade");
 
-            // Atualizar o total da venda
-            totalVenda += totalItem;
+            // Aviso imediato para o operador. A verificação definitiva é feita no BLL ao concluir a venda.
+            if (quantidadeNoCarrinho + quantidade > stock)
+            {
+                MessageBox.Show($"Stock insuficiente para \"{nome}\".\nDisponível: {stock} | No carrinho: {quantidadeNoCarrinho}",
+                    "Stock insuficiente", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
-            // Define o formato de moeda para Angola (Kwanza)
-            var culturaAngola = new System.Globalization.CultureInfo("pt-AO");
-            culturaAngola.NumberFormat.CurrencySymbol = "Kz";
+            if (linhaExistente == null)
+            {
+                itensVenda.Rows.Add(produtoId, nome, quantidade, preco, quantidade * preco);
+            }
+            else
+            {
+                int novaQuantidade = quantidadeNoCarrinho + quantidade;
+                linhaExistente["Quantidade"] = novaQuantidade;
+                linhaExistente["Total"] = novaQuantidade * preco;
+            }
 
-            // Atualiza o texto do rótulo com o total formatado
-            lblTotalVenda.Text = $"Total: {totalVenda.ToString("C", culturaAngola)}";
+            txtQuantidade.Clear();
+            AtualizarTotal();
         }
-        private decimal ObterPrecoProduto(int produtoId)
+
+        private void RemoverItem()
         {
-            DataTable produto = produtoBLL.BuscarProdutoPorID(produtoId);
-            if (produto.Rows.Count > 0)
-                return Convert.ToDecimal(produto.Rows[0]["Preco"]);
-            return 0;
+            if (!(dgvItensVenda.CurrentRow?.DataBoundItem is DataRowView linha))
+            {
+                MessageBox.Show("Selecione na lista o item a remover.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Remove a linha de dados ligada à linha seleccionada (funciona mesmo com a grelha ordenada).
+            itensVenda.Rows.Remove(linha.Row);
+            AtualizarTotal();
         }
 
-        private void ConcluiVenda()
+        private void ConcluirVenda()
         {
             if (cmbClientes.SelectedValue == null)
             {
-                MessageBox.Show("Selecione um cliente para finalizar a venda.");
+                MessageBox.Show("Selecione um cliente para finalizar a venda.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            if (itensVenda.Rows.Count == 0)
-            {
-                MessageBox.Show("Adicione ao menos um item à venda.");
-                return;
-            }
+            // Converte as linhas do carrinho em objectos ItemVenda para enviar ao BLL.
+            List<ItemVenda> itens = itensVenda.AsEnumerable()
+                .Select(r => new ItemVenda
+                {
+                    ProdutoID = r.Field<int>("ProdutoID"),
+                    NomeProduto = r.Field<string>("Produto"),
+                    Quantidade = r.Field<int>("Quantidade")
+                })
+                .ToList();
 
             try
             {
-                // Registrar a venda com o status "Finalizada"
-                int clienteId = (int)cmbClientes.SelectedValue;
-                int vendaId = vendaBLL.RegistrarVenda(clienteId, totalVenda, "Finalizada"); // Status "Finalizada"
+                int clienteId = Convert.ToInt32(cmbClientes.SelectedValue);
 
-                // Registrar os detalhes da venda
-                foreach (DataRow row in itensVenda.Rows)
-                {
-                    int produtoId = (int)row["ProdutoID"];
-                    int quantidade = (int)row["Quantidade"];
-                    decimal precoUnitario = (decimal)row["Preço Unitário"];
-                    decimal totalItem = (decimal)row["Total"];
+                // O BLL valida tudo (stock, status, validade, preços) e grava numa única transacção.
+                int vendaId = vendaBLL.FinalizarVenda(clienteId, itens);
 
-                    vendaBLL.RegistrarDetalhesVenda(vendaId, produtoId, quantidade, precoUnitario, totalItem);
-                }
-
-                MessageBox.Show("Venda registrada com sucesso!");
+                MessageBox.Show($"Venda nº {vendaId} registada com sucesso!\nTotal: {Moeda.Formatar(CalcularTotal())}",
+                    "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 LimparFormulario();
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Regra de negócio (ex.: stock insuficiente): nada foi gravado.
+                MessageBox.Show(ex.Message + "\n\nA venda não foi registada.", "Não é possível concluir",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                CarregarProdutos(); // o stock pode ter mudado
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Erro ao finalizar a venda: {ex.Message}");
+                MessageBox.Show($"Erro ao finalizar a venda: {ex.Message}", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-
         private void LimparFormulario()
         {
-            cmbClientes.SelectedIndex = -1;
-            cmbProdutos.SelectedIndex = -1;
-            txtQuantidade.Clear();
             itensVenda.Clear();
-            totalVenda = 0;
-            lblTotalVenda.Text = "Total: R$ 0,00";
+            txtQuantidade.Clear();
+            CarregarProdutos(); // actualiza o stock mostrado na lista
+            if (cmbClientes.Items.Count > 0) cmbClientes.SelectedIndex = 0;
+            AtualizarTotal();
         }
 
         private void btnAdicionarItem_Click(object sender, EventArgs e)
@@ -159,9 +191,14 @@ namespace View
             AdicionarItem();
         }
 
+        private void btnRemoverItem_Click(object sender, EventArgs e)
+        {
+            RemoverItem();
+        }
+
         private void btnFinalizarVenda_Click(object sender, EventArgs e)
         {
-            ConcluiVenda();
+            ConcluirVenda();
         }
     }
 }

@@ -53,8 +53,15 @@
     <Compile Include="ProdutoDAL.cs" />
     <Compile Include="UserDados.cs" />
     <Compile Include="ConnectionToSql.cs" />
+    <Compile Include="DashboardDAL.cs" />
+    <Compile Include="InicializadorBaseDados.cs" />
+    <Compile Include="ItemVenda.cs" />
+    <Compile Include="RelatorioDAL.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="VendaDAL.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="BaseDados\schema.sql" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

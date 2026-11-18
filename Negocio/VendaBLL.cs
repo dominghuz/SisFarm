@@ -11,32 +11,56 @@ namespace Negocio
     public class VendaBLL
     {
         private VendaDAL vendaDAL = new VendaDAL();
+        private ProdutoDAL produtoDAL = new ProdutoDAL();
 
-        // Método para registrar uma venda
-        public int RegistrarVenda(int clienteId, decimal total, string status)
+        // Finaliza uma venda aplicando TODAS as regras de negócio antes de gravar.
+        // Devolve o número (ID) da venda criada.
+        public int FinalizarVenda(int clienteId, List<ItemVenda> itens)
         {
-            if (clienteId <= 0) throw new ArgumentException("ID do cliente inválido.");
-            if (total < 0) throw new ArgumentException("O total da venda não pode ser negativo.");
-            if (string.IsNullOrWhiteSpace(status)) throw new ArgumentException("O status da venda é obrigatório.");
+            if (clienteId <= 0) throw new ArgumentException("Selecione um cliente.");
+            if (itens == null || itens.Count == 0) throw new ArgumentException("Adicione pelo menos um produto à venda.");
+            if (itens.Any(i => i.Quantidade <= 0)) throw new ArgumentException("A quantidade de cada produto deve ser maior que zero.");
 
-            // Chama o método DAL para registrar a venda
-            return vendaDAL.RegistrarVenda(clienteId, total, status);
+            // Se o mesmo produto aparecer em várias linhas, junta numa só (LINQ: GroupBy).
+            List<ItemVenda> itensAgrupados = itens
+                .GroupBy(i => i.ProdutoID)
+                .Select(g => new ItemVenda
+                {
+                    ProdutoID = g.Key,
+                    NomeProduto = g.First().NomeProduto,
+                    Quantidade = g.Sum(i => i.Quantidade)
+                })
+                .ToList();
+
+            // Confirma cada produto na base de dados (não se confia nos dados que vêm do ecrã).
+            foreach (ItemVenda item in itensAgrupados)
+            {
+                DataTable tabela = produtoDAL.BuscarProdutoPorID(item.ProdutoID);
+                if (tabela.Rows.Count == 0)
+                    throw new InvalidOperationException($"O produto \"{item.NomeProduto}\" já não existe.");
+
+                DataRow produto = tabela.Rows[0];
+                string status = produto["Status"].ToString();
+                int stock = Convert.ToInt32(produto["Estoque"]);
+
+                if (status != "Ativo")
+                    throw new InvalidOperationException($"O produto \"{item.NomeProduto}\" não está disponível para venda (status: {status}).");
+
+                if (produto["DataValidade"] != DBNull.Value && Convert.ToDateTime(produto["DataValidade"]).Date < DateTime.Today)
+                    throw new InvalidOperationException($"O produto \"{item.NomeProduto}\" está fora do prazo de validade e não pode ser vendido.");
+
+                if (item.Quantidade > stock)
+                    throw new InvalidOperationException($"Stock insuficiente para \"{item.NomeProduto}\": pediu {item.Quantidade}, há {stock}.");
+
+                // O preço vem sempre da base de dados.
+                item.PrecoUnitario = Convert.ToDecimal(produto["Preco"]);
+            }
+
+            decimal total = itensAgrupados.Sum(i => i.TotalItem);
+
+            // A gravação (venda + itens + baixa de stock) é feita numa única transacção no DAL.
+            return vendaDAL.RegistrarVendaCompleta(clienteId, total, "Finalizada", itensAgrupados);
         }
-
-
-        // Método para registrar detalhes de uma venda
-        public void RegistrarDetalhesVenda(int vendaId, int produtoId, int quantidade, decimal precoUnitario, decimal totalItem)
-        {
-            if (vendaId <= 0) throw new ArgumentException("ID da venda inválido.");
-            if (produtoId <= 0) throw new ArgumentException("ID do produto inválido.");
-            if (quantidade <= 0) throw new ArgumentException("A quantidade deve ser maior que zero.");
-            if (precoUnitario <= 0) throw new ArgumentException("O preço unitário deve ser maior que zero.");
-            if (totalItem < 0) throw new ArgumentException("O total do item não pode ser negativo.");
-
-            // Chama o DAL para registrar os detalhes da venda
-            vendaDAL.RegistrarDetalhesVenda(vendaId, produtoId, quantidade, precoUnitario, totalItem);
-        }
-
 
         // Método para listar todas as vendas
         public DataTable ListarVendas()

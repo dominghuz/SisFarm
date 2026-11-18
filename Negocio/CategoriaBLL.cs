@@ -48,6 +48,12 @@ namespace Negocio
                 throw new ArgumentException("ID da categoria inválido.");
             }
 
+            // Regra de negócio: não se apaga uma categoria que ainda tem produtos.
+            if (categoriaDAL.CategoriaTemProdutos(categoriaID))
+            {
+                throw new InvalidOperationException("Esta categoria tem produtos associados e não pode ser eliminada.");
+            }
+
             categoriaDAL.DeletarCategoria(categoriaID);
         }
     }
