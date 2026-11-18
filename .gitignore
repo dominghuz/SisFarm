@@ -1,0 +1,13 @@
+# Ficheiros gerados pelo Visual Studio (recriados ao compilar)
+.vs/
+bin/
+obj/
+*.user
+*.suo
+
+# Pacotes NuGet (o Visual Studio restaura-os automaticamente a partir dos packages.config)
+packages/
+
+# Base de dados local (é recriada pelo Dados/BaseDados/schema.sql no arranque)
+*.db
+*.db-journal
