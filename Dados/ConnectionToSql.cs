@@ -1,12 +1,6 @@
 ﻿using System;
-//using System.Collections.Generic;
-//using System.Linq;
-//using System.Text;
-//using System.Threading.Tasks;
-
-//using System.Data.SqlClient;
-
-using System.Data.SQLite;
+using System.Configuration;
+using System.Data.SqlClient;
 
 
 namespace Dados
@@ -15,20 +9,31 @@ namespace Dados
     // Só existe para ser herdada pelos DALs, que usam o GetConnection().
     public abstract class ConnectionToSql
     {
+        // Nome da connection string no View\App.config (<connectionStrings>).
+        // Para mudar de servidor (ex.: outro portátil), edita-se só o App.config — não é preciso recompilar.
+        private const string NomeConnectionString = "SisFarm";
+
         private readonly string ConnectionString;
 
         // protected: numa classe abstracta, só as classes filhas chamam o construtor.
         protected ConnectionToSql()
         {
-            // A BD fica ao lado do .exe (View\bin\Debug\sisfarm.db) e é criada se não existir.
-            // Foreign Keys=True: no SQLite as chaves estrangeiras vêm desligadas por defeito.
-            string caminho = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sisfarm.db");
-            ConnectionString = $"Data Source={caminho};Version=3;Foreign Keys=True;";
+            ConnectionString = LerConnectionString();
         }
 
-        protected SQLiteConnection GetConnection()
+        internal static string LerConnectionString()
         {
-            return new SQLiteConnection(ConnectionString);
+            ConnectionStringSettings config = ConfigurationManager.ConnectionStrings[NomeConnectionString];
+            if (config == null || string.IsNullOrWhiteSpace(config.ConnectionString))
+                throw new InvalidOperationException(
+                    $"Falta a connection string \"{NomeConnectionString}\" no App.config.");
+
+            return config.ConnectionString;
+        }
+
+        protected SqlConnection GetConnection()
+        {
+            return new SqlConnection(ConnectionString);
         }
 
         // Executa um SELECT com parâmetros e devolve o resultado numa DataTable.
@@ -36,13 +41,13 @@ namespace Dados
         // "params" permite passar quantos parâmetros forem precisos: Consultar(sql, ("@A", 1), ("@B", 2)).
         protected System.Data.DataTable Consultar(string query, params (string Nome, object Valor)[] parametros)
         {
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 foreach (var p in parametros)
-                    cmd.Parameters.AddWithValue(p.Nome, p.Valor);
+                    cmd.Parameters.AddWithValue(p.Nome, p.Valor ?? DBNull.Value);
 
-                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
                 System.Data.DataTable table = new System.Data.DataTable();
                 adapter.Fill(table);
                 return table;

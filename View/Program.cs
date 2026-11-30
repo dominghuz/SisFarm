@@ -17,7 +17,8 @@ namespace View
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            // Cria o sisfarm.db (tabelas + dados de exemplo) se ainda não existir.
+            // Cria a base de dados SisFarm no SQL Server (tabelas + dados de exemplo) se ainda não existir.
+            // O servidor está configurado no App.config (connectionStrings -> "SisFarm").
             try
             {
                 new Dados.InicializadorBaseDados().Garantir();

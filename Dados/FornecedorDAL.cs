@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Data.SQLite;
+using System.Data.SqlClient;
 using System.Data;
 using System.Linq;
 using System.Text;
@@ -16,9 +16,9 @@ namespace Dados
             string query = @"INSERT INTO Fornecedores (Nome, Telefone, Endereco, NIF)
                              VALUES (@Nome, @Telefone, @Endereco, @NIF)";
 
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 cmd.Parameters.AddWithValue("@Nome", nome);
                 cmd.Parameters.AddWithValue("@Telefone", telefone);
                 cmd.Parameters.AddWithValue("@Endereco", endereco);
@@ -33,10 +33,10 @@ namespace Dados
         public DataTable ListarFornecedores()
         {
             string query = "SELECT * FROM Fornecedores";
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
-                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                SqlCommand cmd = new SqlCommand(query, connection);
+                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -50,9 +50,9 @@ namespace Dados
                              SET Nome = @Nome, Telefone = @Telefone, Endereco = @Endereco, NIF = @NIF
                              WHERE FornecedorID = @FornecedorID";
 
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 cmd.Parameters.AddWithValue("@FornecedorID", fornecedorId);
                 cmd.Parameters.AddWithValue("@Nome", nome);
                 cmd.Parameters.AddWithValue("@Telefone", telefone);
@@ -68,9 +68,9 @@ namespace Dados
         public void DeletarFornecedor(int fornecedorId)
         {
             string query = "DELETE FROM Fornecedores WHERE FornecedorID = @FornecedorID";
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 cmd.Parameters.AddWithValue("@FornecedorID", fornecedorId);
 
                 connection.Open();
@@ -82,9 +82,9 @@ namespace Dados
         public bool FornecedorTemProdutos(int fornecedorId)
         {
             string query = "SELECT COUNT(*) FROM Produtos WHERE FornecedorID = @FornecedorID";
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 cmd.Parameters.AddWithValue("@FornecedorID", fornecedorId);
 
                 connection.Open();
@@ -96,11 +96,11 @@ namespace Dados
         public DataTable BuscarFornecedorPorNome(string nome)
         {
             string query = "SELECT * FROM Fornecedores WHERE Nome LIKE @Nome";
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 cmd.Parameters.AddWithValue("@Nome", $"%{nome}%");
-                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -111,11 +111,11 @@ namespace Dados
         public DataTable BuscarFornecedores(string termo)
         {
             string query = "SELECT * FROM Fornecedores WHERE Nome LIKE @Termo OR NIF LIKE @Termo";
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 cmd.Parameters.AddWithValue("@Termo", $"%{termo}%");
-                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -126,11 +126,11 @@ namespace Dados
         public DataTable BuscarFornecedorPorNIF(string nif)
         {
             string query = "SELECT * FROM Fornecedores WHERE NIF = @NIF";
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 cmd.Parameters.AddWithValue("@NIF", nif);
-                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;

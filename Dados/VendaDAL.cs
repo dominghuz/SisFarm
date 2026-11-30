@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Data.SQLite;
+using System.Data.SqlClient;
 using System.Data;
 using System.Linq;
 using System.Text;
@@ -17,19 +17,19 @@ namespace Dados
         // Assim nunca existe uma venda sem itens, nem stock baixado de uma venda que falhou.
         public int RegistrarVendaCompleta(int clienteId, decimal total, string status, List<ItemVenda> itens)
         {
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
                 connection.Open();
 
-                using (SQLiteTransaction transacao = connection.BeginTransaction())
+                using (SqlTransaction transacao = connection.BeginTransaction())
                 {
                     try
                     {
                         // 1. Cabeçalho da venda
-                        SQLiteCommand cmdVenda = new SQLiteCommand(
+                        SqlCommand cmdVenda = new SqlCommand(
                             @"INSERT INTO Vendas (ClienteID, Total, Status)
                               VALUES (@ClienteID, @Total, @Status);
-                              SELECT last_insert_rowid();", connection, transacao);
+                              SELECT CAST(SCOPE_IDENTITY() AS INT);", connection, transacao);
                         cmdVenda.Parameters.AddWithValue("@ClienteID", clienteId);
                         cmdVenda.Parameters.AddWithValue("@Total", total);
                         cmdVenda.Parameters.AddWithValue("@Status", status);
@@ -39,7 +39,7 @@ namespace Dados
                         {
                             // 2a. Baixa o stock. A condição "Estoque >= @Quantidade" garante que o stock
                             //     nunca fica negativo, mesmo que outro posto tenha vendido entretanto.
-                            SQLiteCommand cmdStock = new SQLiteCommand(
+                            SqlCommand cmdStock = new SqlCommand(
                                 @"UPDATE Produtos SET Estoque = Estoque - @Quantidade
                                   WHERE ProdutoID = @ProdutoID AND Estoque >= @Quantidade", connection, transacao);
                             cmdStock.Parameters.AddWithValue("@Quantidade", item.Quantidade);
@@ -49,14 +49,14 @@ namespace Dados
                                 throw new InvalidOperationException($"Stock insuficiente para \"{item.NomeProduto}\".");
 
                             // 2b. Se o stock chegou a zero, o produto passa a "Esgotado"
-                            SQLiteCommand cmdStatus = new SQLiteCommand(
+                            SqlCommand cmdStatus = new SqlCommand(
                                 "UPDATE Produtos SET Status = 'Esgotado' WHERE ProdutoID = @ProdutoID AND Estoque = 0",
                                 connection, transacao);
                             cmdStatus.Parameters.AddWithValue("@ProdutoID", item.ProdutoID);
                             cmdStatus.ExecuteNonQuery();
 
                             // 2c. Detalhe da venda
-                            SQLiteCommand cmdDetalhe = new SQLiteCommand(
+                            SqlCommand cmdDetalhe = new SqlCommand(
                                 @"INSERT INTO DetalhesVendas (VendaID, ProdutoID, Quantidade, PrecoUnitario, TotalItem)
                                   VALUES (@VendaID, @ProdutoID, @Quantidade, @PrecoUnitario, @TotalItem)", connection, transacao);
                             cmdDetalhe.Parameters.AddWithValue("@VendaID", vendaId);
@@ -90,10 +90,10 @@ namespace Dados
                              FROM Vendas V
                              INNER JOIN Clientes C ON V.ClienteID = C.ClienteID";
 
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
-                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                SqlCommand cmd = new SqlCommand(query, connection);
+                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -109,11 +109,11 @@ namespace Dados
                              INNER JOIN Produtos P ON DV.ProdutoID = P.ProdutoID
                              WHERE DV.VendaID = @VendaID";
 
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 cmd.Parameters.AddWithValue("@VendaID", vendaId);
-                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -129,11 +129,11 @@ namespace Dados
                              INNER JOIN Clientes C ON V.ClienteID = C.ClienteID
                              WHERE V.ClienteID = @ClienteID";
 
-            using (SQLiteConnection connection = GetConnection())
+            using (SqlConnection connection = GetConnection())
             {
-                SQLiteCommand cmd = new SQLiteCommand(query, connection);
+                SqlCommand cmd = new SqlCommand(query, connection);
                 cmd.Parameters.AddWithValue("@ClienteID", clienteId);
-                SQLiteDataAdapter adapter = new SQLiteDataAdapter(cmd);
+                SqlDataAdapter adapter = new SqlDataAdapter(cmd);
                 DataTable table = new DataTable();
                 adapter.Fill(table);
                 return table;

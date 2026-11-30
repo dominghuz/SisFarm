@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Data.SQLite;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -12,10 +12,10 @@ namespace Dados
 
         public void InserirCategoria(string nome)
         {
-            using (SQLiteConnection conn = GetConnection())
+            using (SqlConnection conn = GetConnection())
             {
                 string query = "INSERT INTO Categorias (Nome) VALUES (@Nome)";
-                SQLiteCommand cmd = new SQLiteCommand(query, conn);
+                SqlCommand cmd = new SqlCommand(query, conn);
                 cmd.Parameters.AddWithValue("@Nome", nome);
 
                 conn.Open();
@@ -27,13 +27,13 @@ namespace Dados
         {
             List<Categoria> categorias = new List<Categoria>();
 
-            using (SQLiteConnection conn = GetConnection())
+            using (SqlConnection conn = GetConnection())
             {
                 string query = "SELECT CategoriaID, Nome FROM Categorias";
-                SQLiteCommand cmd = new SQLiteCommand(query, conn);
+                SqlCommand cmd = new SqlCommand(query, conn);
 
                 conn.Open();
-                SQLiteDataReader reader = cmd.ExecuteReader();
+                SqlDataReader reader = cmd.ExecuteReader();
 
                 while (reader.Read())
                 {
@@ -50,10 +50,10 @@ namespace Dados
 
         public void AtualizarCategoria(int categoriaID, string nome)
         {
-            using (SQLiteConnection conn = GetConnection())
+            using (SqlConnection conn = GetConnection())
             {
                 string query = "UPDATE Categorias SET Nome = @Nome WHERE CategoriaID = @CategoriaID";
-                SQLiteCommand cmd = new SQLiteCommand(query, conn);
+                SqlCommand cmd = new SqlCommand(query, conn);
                 cmd.Parameters.AddWithValue("@CategoriaID", categoriaID);
                 cmd.Parameters.AddWithValue("@Nome", nome);
 
@@ -65,10 +65,10 @@ namespace Dados
         // Verifica se a categoria tem produtos (se tiver, não pode ser apagada)
         public bool CategoriaTemProdutos(int categoriaID)
         {
-            using (SQLiteConnection conn = GetConnection())
+            using (SqlConnection conn = GetConnection())
             {
                 string query = "SELECT COUNT(*) FROM Produtos WHERE CategoriaID = @CategoriaID";
-                SQLiteCommand cmd = new SQLiteCommand(query, conn);
+                SqlCommand cmd = new SqlCommand(query, conn);
                 cmd.Parameters.AddWithValue("@CategoriaID", categoriaID);
 
                 conn.Open();
@@ -78,10 +78,10 @@ namespace Dados
 
         public void DeletarCategoria(int categoriaID)
         {
-            using (SQLiteConnection conn = GetConnection())
+            using (SqlConnection conn = GetConnection())
             {
                 string query = "DELETE FROM Categorias WHERE CategoriaID = @CategoriaID";
-                SQLiteCommand cmd = new SQLiteCommand(query, conn);
+                SqlCommand cmd = new SqlCommand(query, conn);
                 cmd.Parameters.AddWithValue("@CategoriaID", categoriaID);
 
                 conn.Open();

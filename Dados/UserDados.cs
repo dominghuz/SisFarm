@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Data;
-using System.Data.SQLite;
+using System.Data.SqlClient;
 
 namespace Dados
 {
@@ -15,14 +15,14 @@ namespace Dados
             using (var connection = GetConnection())
             {
                 connection.Open();
-                using (var command = new SQLiteCommand())
+                using (var command = new SqlCommand())
                 {
                     command.Connection = connection;
                     command.CommandText = "SELECT * FROM tbUsers WHERE LoginName = @user AND Password = @pass";
                     command.Parameters.AddWithValue("@user", username);
                     command.Parameters.AddWithValue("@pass", password);
                     command.CommandType = CommandType.Text;
-                    SQLiteDataReader reader = command.ExecuteReader();
+                    SqlDataReader reader = command.ExecuteReader();
 
                     if (reader.HasRows)
                     {

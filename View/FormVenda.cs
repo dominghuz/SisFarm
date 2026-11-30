@@ -86,7 +86,7 @@ namespace View
                 return;
             }
 
-            int produtoId = Convert.ToInt32(produto["ProdutoID"]); // no SQLite os IDs vêm como long (Int64)
+            int produtoId = Convert.ToInt32(produto["ProdutoID"]);
             string nome = produto["Nome"].ToString();
             decimal preco = Convert.ToDecimal(produto["Preco"]);
             int stock = Convert.ToInt32(produto["Estoque"]);
